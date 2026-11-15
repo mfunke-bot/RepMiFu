@@ -1,0 +1,38 @@
+name: Windows-App bauen
+
+on:
+  push:
+    paths:
+      - "Windows/**"
+      - ".github/workflows/windows-exe.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: Windows
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Abhängigkeiten installieren
+        run: pip install -r requirements.txt pyinstaller
+
+      - name: Tests
+        run: python -m unittest discover -s tests -t . -v
+
+      - name: Test-PDF erzeugen
+        run: python -c "from jahreskalender.pdf import erzeuge; erzeuge(2027, 'BY', 'test.pdf')"
+
+      - name: EXE bauen
+        run: pyinstaller --onefile --windowed --name Jahreskalender --icon icon.ico --add-data "icon.ico;." jahreskalender_starten.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Jahreskalender-Windows
+          path: Windows/dist/Jahreskalender.exe
